@@ -39,6 +39,7 @@ int main(int argc, char *argv[]) { return real_main(argc, argv); }
 
 #include <QCommandLineParser>
 #include <QMap>
+#include <QSettings>
 #include <QSurfaceFormat>
 
 Q_DECLARE_METATYPE(ChiakiLogLevel)
@@ -73,10 +74,27 @@ int real_main(int argc, char *argv[])
 	qRegisterMetaType<ChiakiRegistEventType>();
 	qRegisterMetaType<ChiakiLogLevel>();
 
-	QGuiApplication::setOrganizationName("Chiaki");
+	// This experimental build keeps its settings apart from a regular chiaki-ng install,
+	// so that running it never changes that install's settings.
+	QGuiApplication::setOrganizationName("Chiaki-1440p");
 	QGuiApplication::setApplicationName("Chiaki");
 	QGuiApplication::setApplicationVersion(CHIAKI_VERSION);
-	QGuiApplication::setApplicationDisplayName("chiaki-ng");
+	QGuiApplication::setApplicationDisplayName("chiaki-ng 1440p");
+#if defined(Q_OS_WIN)
+	{
+		// On first start, copy the regular install's settings (registered consoles, profiles)
+		// so the console doesn't have to be registered again. The original is only read.
+		QSettings own("HKEY_CURRENT_USER\Software\Chiaki-1440p", QSettings::NativeFormat);
+		if(own.allKeys().isEmpty())
+		{
+			QSettings regular("HKEY_CURRENT_USER\Software\Chiaki", QSettings::NativeFormat);
+			const QStringList keys = regular.allKeys();
+			for(const QString &key : keys)
+				own.setValue(key, regular.value(key));
+			own.sync();
+		}
+	}
+#endif
 #if defined(Q_OS_MACOS)
 	// Use a plain CAMetalLayer for Vulkan windows. Qt's own layer presents in step with each
 	// live resize, but our swapchain presents from the render thread, so every resize step
@@ -204,7 +222,7 @@ int real_main(int argc, char *argv[])
 		settings.SetCurrentProfile(parser.value(profile_option));
 	Settings alt_settings(parser.isSet(profile_option) ? "" : settings.GetCurrentProfile());
 	if(!settings.GetCurrentProfile().isEmpty())
-		QGuiApplication::setApplicationDisplayName(QString("chiaki-ng:%1").arg(settings.GetCurrentProfile()));
+		QGuiApplication::setApplicationDisplayName(QString("chiaki-ng 1440p:%1").arg(settings.GetCurrentProfile()));
 	bool use_alt_settings = false;
 	if(!parser.isSet(profile_option))
 		use_alt_settings = true;

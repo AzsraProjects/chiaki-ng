@@ -773,6 +773,16 @@ void Settings::SetWindowType(WindowType type)
 	settings.setValue("settings/window_type", window_type_values[type]);
 }
 
+int Settings::GetSharpenStrength() const
+{
+	return qBound(0, settings.value("settings/sharpen_strength", 0).toInt(), 100);
+}
+
+void Settings::SetSharpenStrength(int strength)
+{
+	settings.setValue("settings/sharpen_strength", qBound(0, strength, 100));
+}
+
 uint Settings::GetCustomResolutionWidth() const
 {
 	return settings.value("settings/custom_resolution_width", 1920).toUInt();

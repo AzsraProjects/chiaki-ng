@@ -610,6 +610,17 @@ void QmlSettings::setWindowType(int type)
     emit windowTypeChanged();
 }
 
+int QmlSettings::sharpenStrength() const
+{
+    return settings->GetSharpenStrength();
+}
+
+void QmlSettings::setSharpenStrength(int strength)
+{
+    settings->SetSharpenStrength(strength);
+    emit sharpenStrengthChanged();
+}
+
 uint QmlSettings::customResolutionWidth() const
 {
     return settings->GetCustomResolutionWidth();
@@ -1933,6 +1944,7 @@ void QmlSettings::refreshAllKeys()
     emit portGuessSocketCountChanged();
     emit decoderChanged();
     emit windowTypeChanged();
+    emit sharpenStrengthChanged();
     emit customResolutionWidthChanged();
     emit customResolutionHeightChanged();
     emit sZoomFactorChanged();

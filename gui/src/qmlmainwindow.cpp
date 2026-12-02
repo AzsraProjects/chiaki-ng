@@ -2437,6 +2437,38 @@ static const struct pl_hook *load_mpv_hook(pl_gpu gpu, const QString &path)
     return hook;
 }
 
+// Sharpens the final image, after it has been scaled to the window. The strength is part of the
+// shader text, so the hook is created again whenever the setting changes.
+static const struct pl_hook *create_sharpen_hook(pl_gpu gpu, int strength)
+{
+    QByteArray shader(R"(//!HOOK OUTPUT
+//!BIND HOOKED
+//!DESC Contrast adaptive sharpening
+
+#define SHARPNESS @SHARPNESS@
+
+vec4 hook() {
+    vec4 color = HOOKED_texOff(vec2(0.0, 0.0));
+    vec3 e = clamp(color.rgb, 0.0, 1.0);
+    vec3 b = clamp(HOOKED_texOff(vec2(0.0, -1.0)).rgb, 0.0, 1.0);
+    vec3 d = clamp(HOOKED_texOff(vec2(-1.0, 0.0)).rgb, 0.0, 1.0);
+    vec3 f = clamp(HOOKED_texOff(vec2(1.0, 0.0)).rgb, 0.0, 1.0);
+    vec3 h = clamp(HOOKED_texOff(vec2(0.0, 1.0)).rgb, 0.0, 1.0);
+    vec3 mn = min(e, min(min(b, d), min(f, h)));
+    vec3 mx = max(e, max(max(b, d), max(f, h)));
+    vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.00001)), 0.0, 1.0));
+    vec3 w = amp * (-1.0 / mix(8.0, 5.0, SHARPNESS));
+    color.rgb = clamp((e + (b + d + f + h) * w) / (1.0 + 4.0 * w), 0.0, 1.0);
+    return color;
+}
+)");
+    shader.replace("@SHARPNESS@", QByteArray::number(strength / 100.0, 'f', 2));
+    const struct pl_hook *hook = pl_mpv_user_shader_parse(gpu, shader.constData(), static_cast<size_t>(shader.size()));
+    if (!hook)
+        qCWarning(chiakiGui) << "Failed to parse sharpening shader";
+    return hook;
+}
+
 static bool uses_fsrcnnx(PlaceboUpscaler upscaler)
 {
     return upscaler == PlaceboUpscaler::FSRCNNX8 || upscaler == PlaceboUpscaler::FSRCNNX16;
@@ -2684,6 +2716,8 @@ QmlMainWindow::~QmlMainWindow()
     pl_mpv_user_shader_destroy(&fsr_hook);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_8);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_16);
+    pl_mpv_user_shader_destroy(&sharpen_hook);
+    sharpen_hook_strength = 0;
     if (render_backend == RenderBackend::Vulkan) {
         pl_vulkan_destroy(&placebo_vulkan);
         pl_vk_inst_destroy(&placebo_vk_inst);
@@ -7539,10 +7573,24 @@ void QmlMainWindow::render()
                                                fsr_hook, fsrcnnx_hook_8, fsrcnnx_hook_16);
         }
     }
-    const struct pl_hook *active_hooks[] = {fsrcnnx_hook};
-    if (fsrcnnx_hook) {
+    const int sharpen_strength = settings->GetSharpenStrength();
+    if (sharpen_strength != sharpen_hook_strength) {
+        pl_mpv_user_shader_destroy(&sharpen_hook);
+        if (sharpen_strength > 0)
+            sharpen_hook = create_sharpen_hook(placeboGpu(), sharpen_strength);
+        sharpen_hook_strength = sharpen_strength;
+    }
+    const struct pl_hook *active_hooks[2];
+    int num_active_hooks = 0;
+    if (fsrcnnx_hook)
+        active_hooks[num_active_hooks++] = fsrcnnx_hook;
+    if (sharpen_hook)
+        active_hooks[num_active_hooks++] = sharpen_hook;
+    if (num_active_hooks > 0) {
         params.hooks = active_hooks;
-        params.num_hooks = 1;
+        params.num_hooks = num_active_hooks;
+    }
+    if (fsrcnnx_hook) {
         switch (video_preset) {
         case VideoPreset::HighQualitySpatial:
             if (fsrcnnx_hook == fsr_hook)

@@ -1036,6 +1036,26 @@ DialogView {
 
                     Label {
                         Layout.alignment: Qt.AlignRight
+                        text: qsTr("Sharpening:")
+                    }
+
+                    C.Slider {
+                        id: sharpenStrength
+                        Layout.preferredWidth: 250
+                        from: 0
+                        to: 100
+                        stepSize: 5
+                        value: Chiaki.settings.sharpenStrength
+                        onMoved: Chiaki.settings.sharpenStrength = value
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: (sharpenStrength.value > 0 ? sharpenStrength.value.toFixed(0) + "%" : qsTr("Off")) + qsTr(" (Off)")
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
                         text: qsTr("Custom Renderer Settings")
                         visible: Chiaki.window.videoPreset == ChiakiWindow.VideoPreset.Custom
                     }

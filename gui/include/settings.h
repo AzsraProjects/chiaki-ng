@@ -367,6 +367,9 @@ class Settings : public QObject
 		WindowType GetWindowType() const;
 		void SetWindowType(WindowType type);
 
+		int GetSharpenStrength() const;
+		void SetSharpenStrength(int strength);
+
 		uint GetCustomResolutionWidth() const;
 		void SetCustomResolutionWidth(uint width);
 

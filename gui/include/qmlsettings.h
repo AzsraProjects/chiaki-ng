@@ -56,6 +56,7 @@ class QmlSettings : public QObject
     Q_PROPERTY(bool useZeroCopy READ useZeroCopy WRITE setUseZeroCopy NOTIFY useZeroCopyChanged)
     Q_PROPERTY(bool vulkanDeferredSwap READ vulkanDeferredSwap WRITE setVulkanDeferredSwap NOTIFY vulkanDeferredSwapChanged)
     Q_PROPERTY(int windowType READ windowType WRITE setWindowType NOTIFY windowTypeChanged)
+    Q_PROPERTY(int sharpenStrength READ sharpenStrength WRITE setSharpenStrength NOTIFY sharpenStrengthChanged)
     Q_PROPERTY(uint customResolutionWidth READ customResolutionWidth WRITE setCustomResolutionWidth NOTIFY customResolutionWidthChanged)
     Q_PROPERTY(uint customResolutionHeight READ customResolutionHeight WRITE setCustomResolutionHeight NOTIFY customResolutionHeightChanged)
     Q_PROPERTY(int videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
@@ -300,6 +301,9 @@ public:
 
     int windowType() const;
     void setWindowType(int type);
+
+    int sharpenStrength() const;
+    void setSharpenStrength(int strength);
 
     uint customResolutionWidth() const;
     void setCustomResolutionWidth(uint width);
@@ -668,6 +672,7 @@ signals:
     void decoderChanged();
     void useZeroCopyChanged();
     void windowTypeChanged();
+    void sharpenStrengthChanged();
     void customResolutionWidthChanged();
     void customResolutionHeightChanged();
     void sZoomFactorChanged();
